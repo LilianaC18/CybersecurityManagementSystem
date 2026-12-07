@@ -449,6 +449,20 @@ echo $TOKEN | cut -d. -f2 | base64 -d 2>/dev/null; echo                         
 docker compose exec db mariadb -u cybersecurity -p cybersecurity -t -e "SELECT id, email, parola_hash FROM users"
 ```
 
+### Stage 11: Checklist
+
+| ID | Requirement | Where (permalink) | How to check |
+|---|---|---|---|
+| S11-R1 | register creates an account; password stored only as a bcrypt hash | [routes/auth.js#L30-L69](https://github.com/LilianaC18/CybersecurityManagementSystem/blob/e2da767be67e92a55e2c95f4fa4368b7317a7b48/backend/src/routes/auth.js#L30-L69), [database/schema.sql#L62-L66](https://github.com/LilianaC18/CybersecurityManagementSystem/blob/e2da767be67e92a55e2c95f4fa4368b7317a7b48/database/schema.sql#L62-L66) | SELECT parola_hash FROM users |
+| S11-R2 | wrong login returns 401 with a message that does not say what was wrong | [routes/auth.js#L72-L90](https://github.com/LilianaC18/CybersecurityManagementSystem/blob/e2da767be67e92a55e2c95f4fa4368b7317a7b48/backend/src/routes/auth.js#L72-L90) | wrong password, unknown email |
+| S11-R3 | protected route returns 401 without token | [app.js#L26](https://github.com/LilianaC18/CybersecurityManagementSystem/blob/e2da767be67e92a55e2c95f4fa4368b7317a7b48/backend/src/app.js#L26), [middleware/auth.js](https://github.com/LilianaC18/CybersecurityManagementSystem/blob/e2da767be67e92a55e2c95f4fa4368b7317a7b48/backend/src/middleware/auth.js), [server.js#L7-L13 (JWT_SECRET check)](https://github.com/LilianaC18/CybersecurityManagementSystem/blob/e2da767be67e92a55e2c95f4fa4368b7317a7b48/backend/src/server.js#L7-L13) | curl without header |
+| S11-R4 | two users see different lists | [routes/amenintari.js#L49-L56 (req.user.id)](https://github.com/LilianaC18/CybersecurityManagementSystem/blob/e2da767be67e92a55e2c95f4fa4368b7317a7b48/backend/src/routes/amenintari.js#L49-L56) | log in as Ana, then Bogdan |
+| S11-R5 | another user's item gives 404 on read, update and delete | [routes/amenintari.js#L33-L46 (loadAmenintare)](https://github.com/LilianaC18/CybersecurityManagementSystem/blob/e2da767be67e92a55e2c95f4fa4368b7317a7b48/backend/src/routes/amenintari.js#L33-L46) | curl with Ana's token on Bogdan's id |
+| S11-R6 | user_id comes only from req.user.id | [routes/amenintari.js](https://github.com/LilianaC18/CybersecurityManagementSystem/blob/e2da767be67e92a55e2c95f4fa4368b7317a7b48/backend/src/routes/amenintari.js) | search for DEMO_USER_ID, req.body.user_id |
+| S11-R7 | refresh keeps the session, logout closes it | [AuthContext.jsx#L12-L28](https://github.com/LilianaC18/CybersecurityManagementSystem/blob/e2da767be67e92a55e2c95f4fa4368b7317a7b48/frontend/src/auth/AuthContext.jsx#L12-L28), [Layout.jsx#L25-L28](https://github.com/LilianaC18/CybersecurityManagementSystem/blob/e2da767be67e92a55e2c95f4fa4368b7317a7b48/frontend/src/components/Layout.jsx#L25-L28), [ProtectedRoute.jsx](https://github.com/LilianaC18/CybersecurityManagementSystem/blob/e2da767be67e92a55e2c95f4fa4368b7317a7b48/frontend/src/auth/ProtectedRoute.jsx) | refresh, then Ieșire |
+| S11-R8 | README Stage 11 section + AI log | [README.md#L378-L450](https://github.com/LilianaC18/CybersecurityManagementSystem/blob/e2da767be67e92a55e2c95f4fa4368b7317a7b48/README.md?plain=1#L378-L451), [ai-log/etapa-11.md](https://github.com/LilianaC18/CybersecurityManagementSystem/blob/e2da767be67e92a55e2c95f4fa4368b7317a7b48/ai-log/etapa-11.md?plain=1) | read |
+| S11-R9 | commit "Stage 11" pushed | [commit Stage 11](https://github.com/LilianaC18/CybersecurityManagementSystem/commit/e2da767be67e92a55e2c95f4fa4368b7317a7b48) | commit history |
+
 ## Status
 - [x] Stage 1: static mockup
 - [x] Stage 2: data logic in JavaScript
