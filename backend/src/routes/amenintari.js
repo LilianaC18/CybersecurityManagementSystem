@@ -4,8 +4,9 @@ import { parseId, valideazaAmenintare } from "../validation.js";
 
 const router = Router();
 
-// Etapa 10: utilizator demo fix. În Etapa 11 este înlocuit cu id-ul din token.
-const DEMO_USER_ID = 1;
+// Regula de proprietate: fiecare interogare filtrează după req.user.id,
+// adică după id-ul din token, niciodată după un user_id trimis de client.
+// Un user_id din corpul cererii este ignorat: valideazaAmenintare păstrează doar câmpurile cunoscute.
 
 // JOIN cu departamente, ca răspunsul să conțină și numele departamentului.
 // LEFT JOIN păstrează și amenințările fără departament (departament_nume = null).
@@ -36,7 +37,7 @@ async function loadAmenintare(req, res) {
     res.status(400).json({ error: "Id invalid" });
     return null;
   }
-  const amenintare = await getAmenintare(id, DEMO_USER_ID);
+  const amenintare = await getAmenintare(id, req.user.id);
   if (!amenintare) {
     res.status(404).json({ error: "Amenințarea nu există" });
     return null;
@@ -49,7 +50,7 @@ router.get("/", async (req, res) => {
   const [rows] = await pool.query(
     `${SELECT_AMENINTARE} WHERE a.user_id = ?
      ORDER BY a.remediat ASC, a.created_at DESC, a.id DESC`,
-    [DEMO_USER_ID]
+    [req.user.id]
   );
   res.json(rows.map(mapAmenintare));
 });
@@ -70,10 +71,10 @@ router.post("/", async (req, res) => {
   const [result] = await pool.query(
     `INSERT INTO amenintari (user_id, departament_id, titlu, remediat, severitate, sursa)
      VALUES (?, ?, ?, ?, ?, ?)`,
-    [DEMO_USER_ID, date.departament_id, date.titlu, date.remediat, date.severitate, date.sursa]
+    [req.user.id, date.departament_id, date.titlu, date.remediat, date.severitate, date.sursa]
   );
   // se întoarce rândul citit din bază, cu JOIN, deci și cu numele departamentului
-  res.status(201).json(await getAmenintare(result.insertId, DEMO_USER_ID));
+  res.status(201).json(await getAmenintare(result.insertId, req.user.id));
 });
 
 // PATCH /amenintari/:id (modificare parțială: bifa din listă sau formularul de editare)
@@ -93,9 +94,9 @@ router.patch("/:id", async (req, res) => {
   const set = coloane.map((col) => `${col} = ?`).join(", ");
   await pool.query(
     `UPDATE amenintari SET ${set} WHERE id = ? AND user_id = ?`,
-    [...coloane.map((col) => date[col]), amenintare.id, DEMO_USER_ID]
+    [...coloane.map((col) => date[col]), amenintare.id, req.user.id]
   );
-  res.json(await getAmenintare(amenintare.id, DEMO_USER_ID));
+  res.json(await getAmenintare(amenintare.id, req.user.id));
 });
 
 // DELETE /amenintari/:id
@@ -104,7 +105,7 @@ router.delete("/:id", async (req, res) => {
   if (!amenintare) return;
   await pool.query("DELETE FROM amenintari WHERE id = ? AND user_id = ?", [
     amenintare.id,
-    DEMO_USER_ID,
+    req.user.id,
   ]);
   res.status(204).end();
 });

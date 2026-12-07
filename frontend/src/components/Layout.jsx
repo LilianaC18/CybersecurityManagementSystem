@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { NavLink, Outlet } from "react-router-dom";
+import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { useAuth } from "../auth/AuthContext.jsx";
 import shieldImg from "../assets/shield.svg";
 import styles from "./Layout.module.css";
 
@@ -17,6 +18,14 @@ function navClass({ isActive }) {
 // Antetul, navigația și subsolul, scrise o singură dată pentru toate paginile
 export default function Layout() {
   const [tema, setTema] = useState(temaInitiala);
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  // Etapa 11: ieșirea șterge token-ul și trimite la autentificare
+  function handleLogout() {
+    logout();
+    navigate("/login");
+  }
 
   function handleTema() {
     const noua = tema === "dark" ? "light" : "dark";
@@ -48,12 +57,39 @@ export default function Layout() {
           </p>
 
           <nav className={styles.nav} data-testid="nav">
-            <NavLink to="/" end className={navClass}>
-              Amenințări
-            </NavLink>
+            {/* lista este privată: linkul apare doar după autentificare */}
+            {user && (
+              <NavLink to="/" end className={navClass}>
+                Amenințări
+              </NavLink>
+            )}
             <NavLink to="/despre" className={navClass}>
               Despre
             </NavLink>
+            {user ? (
+              <>
+                <span className={styles.user} data-testid="user-name">
+                  {user.nume}
+                </span>
+                <button
+                  type="button"
+                  className={styles.logout}
+                  onClick={handleLogout}
+                  data-testid="logout"
+                >
+                  Ieșire
+                </button>
+              </>
+            ) : (
+              <>
+                <NavLink to="/login" className={navClass}>
+                  Autentificare
+                </NavLink>
+                <NavLink to="/register" className={navClass}>
+                  Cont nou
+                </NavLink>
+              </>
+            )}
           </nav>
         </div>
       </header>

@@ -27,7 +27,8 @@ export default function DesprePage() {
       <h3>Tehnologii</h3>
       <p className={styles.stack}>
         React, Vite, React Router, CSS Modules, Node.js, Express, MariaDB în
-        Docker. În etapa următoare: conturi de utilizator cu JWT.
+        Docker, conturi de utilizator cu JWT (parole salvate cu bcrypt). Fiecare
+        analist vede doar amenințările lui.
       </p>
       <p className="info">
         Proiect de semestru la Tehnologii Web, construit pas cu pas pe parcursul

@@ -146,6 +146,52 @@
   box-shadow: var(--btn-shadow);
 }
 
+/* Etapa 11: numele utilizatorului și butonul de ieșire, în aceeași pastilă */
+.nav {
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.user {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 4px 6px 14px;
+  margin-left: 4px;
+  border-left: 1px solid var(--border);
+  color: var(--header-text);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.user::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--status-resolved);
+  box-shadow: 0 0 6px var(--status-resolved);
+}
+
+.logout {
+  padding: 6px 16px;
+  border: 1px solid var(--border);
+  border-radius: 9999px;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.logout:hover {
+  border-color: var(--brand-red);
+  color: var(--brand-red);
+}
+
 .themeToggle {
   position: absolute;
   top: 16px;

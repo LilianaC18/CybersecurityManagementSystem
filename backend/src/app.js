@@ -2,6 +2,8 @@ import express from "express";
 import cors from "cors";
 import amenintariRouter from "./routes/amenintari.js";
 import departamenteRouter from "./routes/departamente.js";
+import authRouter from "./routes/auth.js";
+import { requireAuth } from "./middleware/auth.js";
 
 const app = express();
 
@@ -16,8 +18,12 @@ app.get("/health", (req, res) => {
   res.json({ status: "ok" });
 });
 
+// Etapa 11: înregistrare, autentificare, utilizatorul curent (publice, cu excepția /auth/me)
+app.use("/auth", authRouter);
+
 // Resursa proprie (din tw.json): /amenintari
-app.use("/amenintari", amenintariRouter);
+// Tot ce e sub /amenintari cere un token valid; requireAuth pune req.user
+app.use("/amenintari", requireAuth, amenintariRouter);
 // A doua tabelă (cheia "categories" din tw.json): /departamente
 app.use("/departamente", departamenteRouter);
 

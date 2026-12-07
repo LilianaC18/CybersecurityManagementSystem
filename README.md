@@ -24,7 +24,7 @@ For the React app (from stage 3), see the How to run section under Stage 3.
 | Tool | Used for |
 | -------------- | ----------------------------------------- |
 | Gemini | Assistance with domain mapping (adapting the Cybersecurity Management System database project to Stage 1 & Stage 2), semantic HTML layout, CSS styling architecture, implementing immutable helper functions in plain JavaScript, fixing Vite/npm setup errors (stage 3), React components and props (stage 4), React state and the light/dark toggle (stage 5) explaining code sections that I did not fully understand. |
-| Claude | Stage 5: reviewing the project, finding a Windows-only npm package that broke `npm install` on macOS/Linux, a narrow-screen layout fix, git rev-parse HEAD command which is extremely helpful, help with checking my overall project against the checklist; Stage 6: loading the list from json-server with `useEffect` (loading / error states), fixing the oversized header shield, project review; Stage 7: the controlled form with validation, saving add / toggle / delete through the API, `tw.json` and the `data-testid` attributes, end-to-end testing; Stage 8: React Router pages and the detail page, moving the styles to CSS Modules; Stage 9: the Express backend (routes, server side validation, CORS, error handling), removing json-server, testing the API with curl and the app end-to-end; Stage 10: MariaDB in Docker Compose, the schema with foreign keys, the connection pool, parameterized queries and the LEFT JOIN, the reusable form for add / edit, editing and deleting from the detail page, testing SQL injection and persistence |
+| Claude | Stage 5: reviewing the project, finding a Windows-only npm package that broke `npm install` on macOS/Linux, a narrow-screen layout fix, git rev-parse HEAD command which is extremely helpful, help with checking my overall project against the checklist; Stage 6: loading the list from json-server with `useEffect` (loading / error states), fixing the oversized header shield, project review; Stage 7: the controlled form with validation, saving add / toggle / delete through the API, `tw.json` and the `data-testid` attributes, end-to-end testing; Stage 8: React Router pages and the detail page, moving the styles to CSS Modules; Stage 9: the Express backend (routes, server side validation, CORS, error handling), removing json-server, testing the API with curl and the app end-to-end; Stage 10: MariaDB in Docker Compose, the schema with foreign keys, the connection pool, parameterized queries and the LEFT JOIN, the reusable form for add / edit, editing and deleting from the detail page, testing SQL injection and persistence; Stage 11: register / login with bcrypt and JWT, the `requireAuth` middleware, the ownership rule (`req.user.id` in every query), the auth context, private routes and the login / register pages, testing data separation between two users |
 
 Details per stage: see the ai-log/ folder.
 
@@ -375,6 +375,80 @@ refresh: the threat is still there. Then `docker compose down` and
 | S10-R8 | README Stage 10 section + AI log | [README.md#L279-L362](https://github.com/LilianaC18/CybersecurityManagementSystem/blob/aac7848000d10f3ad5d59831854756f5852d32a3/README.md?plain=1#L279-L362), [ai-log/etapa-10.md](https://github.com/LilianaC18/CybersecurityManagementSystem/blob/aac7848000d10f3ad5d59831854756f5852d32a3/ai-log/etapa-10.md?plain=1) | read |
 | S10-R9 | commit "Stage 10" pushed | [commit Stage 10](https://github.com/LilianaC18/CybersecurityManagementSystem/commit/aac7848000d10f3ad5d59831854756f5852d32a3) | commit history |
 
+## Stage 11: authentication
+Register and login with hashed passwords and JWT. Every threat belongs to a
+user, and the user id always comes from the token, never from the request
+body. Demo accounts: ana@cybersecurity.local and bogdan@cybersecurity.local,
+password parola123. Ana owns threats 1–3, Bogdan owns threats 4–5, so the
+two lists are completely separate.
+
+What changed in the API (`backend/`):
+- passwords are saved with `bcryptjs` (cost 10, random salt), only as a
+  `$2b$10$...` hash in `users.parola_hash`; the hash never leaves the server
+  (`userPublic` keeps only `id`, `nume`, `email`);
+- `src/routes/auth.js`: `POST /auth/register` (`nume`, `email`, `parola`;
+  201 with `{ token, user }`, 409 if the email is taken), `POST /auth/login`
+  (401 with the same message, "Email sau parolă greșită", for a wrong password
+  and for an unknown email), `GET /auth/me` (current user, used after a refresh);
+- `src/middleware/auth.js`: `requireAuth` checks `Authorization: Bearer <token>`
+  with `jwt.verify` and sets `req.user`; everything under `/amenintari` needs it
+  (401 without a token or with an invalid / expired one);
+- `routes/amenintari.js`: `DEMO_USER_ID` is gone; every query filters with
+  `AND user_id = req.user.id`. Another user's threat answers 404 (not 403) on
+  read, update and delete, so its existence is not confirmed. A `user_id` sent
+  by the client is ignored, because `valideazaAmenintare` keeps only known fields;
+- `server.js` refuses to start if `JWT_SECRET` is missing or shorter than 32
+  characters (no default secret that could be guessed).
+
+In the frontend:
+
+| File | What it does |
+| --- | --- |
+| `src/api.js` | saves the token in `localStorage`, sends it on every request, logs out on a 401 from a protected route |
+| `src/auth/AuthContext.jsx` | current user, `login`, `register`, `logout`; on start checks a saved token with `/auth/me` |
+| `src/auth/ProtectedRoute.jsx` | sends visitors to `/login` and remembers the page they asked for |
+| `src/pages/LoginPage.jsx`, `RegisterPage.jsx` | the two forms (`login-email`, `login-password`, `login-submit`, `login-error`) |
+| `src/components/Layout.jsx` | header with the user's name and **Ieșire** (`logout`), or **Autentificare** / **Cont nou** for visitors |
+
+The list (`/`) and the detail page (`/amenintari/:id`) are private; `/despre`,
+`/login` and `/register` are public. After login the app opens the page that
+was asked for before the redirect.
+
+Trade-off: the token is kept in `localStorage` for simplicity. Any script that
+runs in the page can read it (XSS); real apps prefer an `httpOnly` cookie.
+
+### How to run
+```
+cd backend
+npm install                     # adds bcryptjs and jsonwebtoken
+node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+                                # put the result in backend/.env as JWT_SECRET,
+                                # plus JWT_EXPIRES_IN=2h (see .env.example)
+cd ..
+docker compose down -v          # the schema changed: two demo users with hashes
+docker compose up -d
+cd backend && npm run dev       # terminal 1, http://localhost:3001
+cd frontend && npm run dev      # terminal 2, http://localhost:5173
+```
+
+### Testing with curl (Git Bash)
+```
+TOKEN=$(curl -s -X POST localhost:3001/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"ana@cybersecurity.local","parola":"parola123"}' \
+  | node -pe "JSON.parse(require('fs').readFileSync(0)).token")
+curl -s -w ' -> %{http_code}\n' localhost:3001/amenintari                                     # 401
+curl -s -w ' -> %{http_code}\n' -H "Authorization: Bearer $TOKEN" localhost:3001/amenintari   # Ana's 3 threats
+curl -s -w ' -> %{http_code}\n' -H "Authorization: Bearer $TOKEN" localhost:3001/amenintari/4 # Bogdan's: 404
+curl -s -w ' -> %{http_code}\n' -X DELETE -H "Authorization: Bearer $TOKEN" localhost:3001/amenintari/4  # 404
+curl -s -w ' -> %{http_code}\n' -X POST localhost:3001/auth/login -H "Content-Type: application/json" \
+  -d '{"email":"ana@cybersecurity.local","parola":"gresita"}'                                 # 401
+curl -s -w ' -> %{http_code}\n' -X POST localhost:3001/auth/login -H "Content-Type: application/json" \
+  -d '{"email":"nimeni@cybersecurity.local","parola":"parola123"}'                            # 401, same message
+echo $TOKEN | cut -d. -f2 | base64 -d 2>/dev/null; echo                                         # token payload: sub, email, iat, exp
+docker compose exec db mariadb -u cybersecurity -p cybersecurity -t -e "SELECT id, email, parola_hash FROM users"
+```
+
 ## Status
 - [x] Stage 1: static mockup
 - [x] Stage 2: data logic in JavaScript
@@ -386,4 +460,5 @@ refresh: the threat is still there. Then `docker compose down` and
 - [x] Stage 8: routing and detail page
 - [x] Stage 9: own backend with Express
 - [x] Stage 10: MariaDB and full CRUD
-- [ ] Stage 11: authentication with JWT
+- [x] Stage 11: authentication with JWT
+- [ ] Stage 12: Docker Compose

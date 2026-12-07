@@ -1,4 +1,4 @@
--- Schema Cybersecurity Management System, Etapa 10
+-- Schema Cybersecurity Management System, Etapa 11
 -- Rulează automat la prima pornire a containerului MariaDB
 -- (montat în /docker-entrypoint-initdb.d prin docker-compose.yml).
 -- Pentru a o rula din nou: docker compose down -v, apoi docker compose up -d
@@ -18,7 +18,7 @@ DROP TABLE IF EXISTS amenintari;
 DROP TABLE IF EXISTS departamente;
 DROP TABLE IF EXISTS users;
 
--- Conturile de utilizator (înregistrarea și autentificarea vin în Etapa 11)
+-- Conturile de utilizator: parola se salvează doar ca hash bcrypt, niciodată ca text
 CREATE TABLE users (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   nume VARCHAR(100) NOT NULL,
@@ -59,14 +59,19 @@ INSERT INTO departamente (id, nume) VALUES
   (2, 'Incident Response'),
   (3, 'Network Security');
 
--- Etapa 10: utilizator demo; parola nu este folosită până în Etapa 11
-INSERT INTO users (id, nume, email, parola_hash)
-VALUES (1, 'Analist Demo', 'demo@cybersecurity.local', 'not-set-until-s11');
+-- Utilizatori demo, parola pentru amândoi: parola123 (hash bcrypt, cost 10)
+INSERT INTO users (id, nume, email, parola_hash) VALUES
+  (1, 'Ana Demo', 'ana@cybersecurity.local',
+   '$2b$10$HFA5AEE1YiIQ3gqqta6b9.yxY9arLAxWj9EVfMuje3PeDMuipcoEC'),
+  (2, 'Bogdan Demo', 'bogdan@cybersecurity.local',
+   '$2b$10$HFA5AEE1YiIQ3gqqta6b9.yxY9arLAxWj9EVfMuje3PeDMuipcoEC');
 
--- Aceleași cinci amenințări ca în Etapa 9; ultima rămâne fără departament
+-- Aceleași cinci amenințări ca în Etapa 10, împărțite între cei doi analiști,
+-- ca separarea datelor să se vadă: Ana are 1-3, Bogdan are 4-5.
+-- Ultima rămâne fără departament.
 INSERT INTO amenintari (user_id, departament_id, titlu, remediat, severitate, sursa) VALUES
   (1, 2, 'WannaCry.v2 Ransomware', FALSE, 'Critical', 'Detecție EDR'),
   (1, 1, 'SQL Injection in Auth Endpoint', TRUE, 'High', 'Patch aplicat'),
   (1, 3, 'Outdated SSL/TLS Protocol', FALSE, 'Medium', 'Network Scan'),
-  (1, 1, 'Phishing Campaign - Departament HR', FALSE, 'High', 'Email Gateway'),
-  (1, NULL, 'Brute-force SSH pe serverul de test', TRUE, 'Low', 'Firewall');
+  (2, 1, 'Phishing Campaign - Departament HR', FALSE, 'High', 'Email Gateway'),
+  (2, NULL, 'Brute-force SSH pe serverul de test', TRUE, 'Low', 'Firewall');
