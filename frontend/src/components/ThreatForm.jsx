@@ -5,13 +5,32 @@ import styles from "./ThreatForm.module.css";
 const TITLU_MAX = 100;
 const SURSA_MAX = 50;
 
-// Formular controlat: state-ul React este sursa de adevăr pentru câmpuri
-export default function ThreatForm({ onAdd }) {
-  const [titlu, setTitlu] = useState("");
-  const [severitate, setSeveritate] = useState("Medium");
-  const [sursa, setSursa] = useState("");
+// Valorile unui formular gol (adăugare)
+const GOL = {
+  titlu: "",
+  severitate: "Medium",
+  sursa: "",
+  departament_id: null,
+  remediat: false,
+};
+
+// Formular controlat, folosit și la adăugare (pagina cu lista),
+// și la editare (pagina de detaliu): primește valori inițiale și funcția de salvare.
+export default function ThreatForm({
+  departamente = [],
+  initial = GOL,
+  onSubmit,
+  submitLabel = "Înregistrează alertă",
+  resetDupaSalvare = true,
+  arataStatus = false,
+}) {
+  const [titlu, setTitlu] = useState(initial.titlu);
+  const [severitate, setSeveritate] = useState(initial.severitate);
+  const [sursa, setSursa] = useState(initial.sursa ?? "");
+  const [departamentId, setDepartamentId] = useState(initial.departament_id ?? null);
+  const [remediat, setRemediat] = useState(initial.remediat ?? false);
   const [eroare, setEroare] = useState("");
-  const [campGresit, setCampGresit] = useState(""); // "titlu" | "sursa" | ""
+  const [campGresit, setCampGresit] = useState(""); // "titlu" | "severitate" | "sursa" | ""
   const [trimite, setTrimite] = useState(false);
 
   // Întoarce { camp, mesaj }; mesajul gol înseamnă că datele sunt valide
@@ -47,16 +66,22 @@ export default function ThreatForm({ onAdd }) {
     setCampGresit("");
     setTrimite(true);
     try {
-      await onAdd({
+      // formularul nu știe dacă adaugă sau modifică: decide pagina, prin onSubmit
+      await onSubmit({
         titlu: titlu.trim(),
-        remediat: false,
         severitate,
         sursa: sursa.trim(),
+        departament_id: departamentId,
+        remediat,
       });
       // golirea se face doar după ce serverul a confirmat salvarea
-      setTitlu("");
-      setSeveritate("Medium");
-      setSursa("");
+      if (resetDupaSalvare) {
+        setTitlu(GOL.titlu);
+        setSeveritate(GOL.severitate);
+        setSursa(GOL.sursa);
+        setDepartamentId(GOL.departament_id);
+        setRemediat(GOL.remediat);
+      }
     } catch (err) {
       setEroare(`Nu s-a putut salva: ${err.message}`);
     } finally {
@@ -101,6 +126,25 @@ export default function ThreatForm({ onAdd }) {
       </label>
 
       <label>
+        <span>Departament responsabil</span>
+        {/* valorile din select sunt text: "" devine null (nealocat), restul număr */}
+        <select
+          value={departamentId ?? ""}
+          onChange={(e) =>
+            setDepartamentId(e.target.value === "" ? null : Number(e.target.value))
+          }
+          data-testid="form-departament_id"
+        >
+          <option value="">Nealocat</option>
+          {departamente.map((d) => (
+            <option key={d.id} value={d.id}>
+              {d.nume}
+            </option>
+          ))}
+        </select>
+      </label>
+
+      <label>
         <span>Sursa detecției (opțional)</span>
         <input
           type="text"
@@ -112,6 +156,19 @@ export default function ThreatForm({ onAdd }) {
           data-testid="form-sursa"
         />
       </label>
+
+      {/* bifa apare doar la editare; la adăugare o amenințare pornește activă */}
+      {arataStatus && (
+        <label className={styles.checkbox}>
+          <input
+            type="checkbox"
+            checked={remediat}
+            onChange={(e) => setRemediat(e.target.checked)}
+            data-testid="form-remediat"
+          />
+          <span>Remediată</span>
+        </label>
+      )}
 
       {eroare && (
         <p className="error" role="alert" data-testid="form-error">
@@ -125,7 +182,7 @@ export default function ThreatForm({ onAdd }) {
         disabled={trimite}
         data-testid="form-submit"
       >
-        {trimite ? "Se salvează..." : "Înregistrează alertă"}
+        {trimite ? "Se salvează..." : submitLabel}
       </button>
     </form>
   );

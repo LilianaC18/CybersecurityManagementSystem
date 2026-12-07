@@ -1,5 +1,6 @@
 // Validare pe server: datele de la client nu sunt niciodată de încredere.
 // Valorile fixe trebuie să fie identice cu SEVERITATI din frontend/src/constants.js
+// și cu ENUM-ul coloanei severitate din database/schema.sql
 export const SEVERITATI = ["Critical", "High", "Medium", "Low"];
 const TITLU_MAX = 100;
 const SURSA_MAX = 50;
@@ -54,6 +55,17 @@ export function valideazaAmenintare(body, { partial = false } = {}) {
     }
   } else if (!partial) {
     date.sursa = "";
+  }
+
+  // departamentul: id-ul unui rând din tabela departamente; null sau lipsă = nealocat.
+  // Dacă id-ul nu există în tabelă, cheia străină îl respinge (400 din app.js).
+  if (!partial || body.departament_id !== undefined) {
+    const d = body.departament_id ?? null;
+    if (d !== null && (!Number.isInteger(d) || d <= 0)) {
+      erori.push("departament_id trebuie să fie un id valid sau null");
+    } else {
+      date.departament_id = d;
+    }
   }
 
   return { erori, date };

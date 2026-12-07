@@ -2,5 +2,6 @@
   "resource": "amenintari",
   "title": "titlu",
   "done": "remediat",
-  "sample": { "severitate": "High", "sursa": "Network Scan" }
+  "sample": { "severitate": "High", "sursa": "Network Scan", "departament_id": 1 },
+  "categories": "departamente"
 }

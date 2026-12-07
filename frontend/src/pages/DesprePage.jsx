@@ -15,19 +15,19 @@ export default function DesprePage() {
 
       <h3>Ce poți face</h3>
       <ul>
-        <li>raportezi o amenințare nouă, cu severitatea și sursa detecției;</li>
+        <li>raportezi o amenințare nouă, cu severitatea, departamentul responsabil și sursa detecției;</li>
         <li>marchezi o amenințare ca remediată sau o ștergi;</li>
         <li>urmărești indicatorii: incidente critice active, scorul de risc, distribuția pe severitate;</li>
         <li>
           deschizi pagina fiecărei amenințări din <Link to="/">listă</Link>, cu
-          termenul țintă de remediere.
+          termenul țintă de remediere, și o modifici sau o ștergi de acolo.
         </li>
       </ul>
 
       <h3>Tehnologii</h3>
       <p className={styles.stack}>
-        React, Vite, React Router, CSS Modules, Node.js, Express. În etapele
-        următoare: MariaDB, Docker.
+        React, Vite, React Router, CSS Modules, Node.js, Express, MariaDB în
+        Docker. În etapa următoare: conturi de utilizator cu JWT.
       </p>
       <p className="info">
         Proiect de semestru la Tehnologii Web, construit pas cu pas pe parcursul

@@ -24,7 +24,7 @@ For the React app (from stage 3), see the How to run section under Stage 3.
 | Tool | Used for |
 | -------------- | ----------------------------------------- |
 | Gemini | Assistance with domain mapping (adapting the Cybersecurity Management System database project to Stage 1 & Stage 2), semantic HTML layout, CSS styling architecture, implementing immutable helper functions in plain JavaScript, fixing Vite/npm setup errors (stage 3), React components and props (stage 4), React state and the light/dark toggle (stage 5) explaining code sections that I did not fully understand. |
-| Claude | Stage 5: reviewing the project, finding a Windows-only npm package that broke `npm install` on macOS/Linux, a narrow-screen layout fix, git rev-parse HEAD command which is extremely helpful, help with checking my overall project against the checklist; Stage 6: loading the list from json-server with `useEffect` (loading / error states), fixing the oversized header shield, project review; Stage 7: the controlled form with validation, saving add / toggle / delete through the API, `tw.json` and the `data-testid` attributes, end-to-end testing; Stage 8: React Router pages and the detail page, moving the styles to CSS Modules; Stage 9: the Express backend (routes, server side validation, CORS, error handling), removing json-server, testing the API with curl and the app end-to-end |
+| Claude | Stage 5: reviewing the project, finding a Windows-only npm package that broke `npm install` on macOS/Linux, a narrow-screen layout fix, git rev-parse HEAD command which is extremely helpful, help with checking my overall project against the checklist; Stage 6: loading the list from json-server with `useEffect` (loading / error states), fixing the oversized header shield, project review; Stage 7: the controlled form with validation, saving add / toggle / delete through the API, `tw.json` and the `data-testid` attributes, end-to-end testing; Stage 8: React Router pages and the detail page, moving the styles to CSS Modules; Stage 9: the Express backend (routes, server side validation, CORS, error handling), removing json-server, testing the API with curl and the app end-to-end; Stage 10: MariaDB in Docker Compose, the schema with foreign keys, the connection pool, parameterized queries and the LEFT JOIN, the reusable form for add / edit, editing and deleting from the detail page, testing SQL injection and persistence |
 
 Details per stage: see the ai-log/ folder.
 
@@ -276,6 +276,91 @@ Expected codes: 200, 201, 200, 200, 204, 404, 400.
 | S9-R6 | README Stage 9 section + AI log | [README.md#L214-L265](https://github.com/LilianaC18/CybersecurityManagementSystem/blob/d375a725da2eb48675bb8710949e6a7a42e00bc7/README.md?plain=1#L214-L265), [ai-log/etapa-09.md](https://github.com/LilianaC18/CybersecurityManagementSystem/blob/d375a725da2eb48675bb8710949e6a7a42e00bc7/ai-log/etapa-09.md?plain=1) | read |
 | S9-R7 | commit "Stage 9" pushed | [commit Stage 9](https://github.com/LilianaC18/CybersecurityManagementSystem/commit/d375a725da2eb48675bb8710949e6a7a42e00bc7) | commit history |
 
+## Stage 10: MariaDB and full CRUD
+MariaDB runs in Docker. Data lives in three tables, with foreign keys,
+parameterized queries and a JOIN that brings the department name with every
+threat. Editing is done on the detail page, so CRUD is complete: add (form on
+the list page), list, edit (detail page), toggle (list) and delete (list and
+detail page). Data now survives a restart of the server and of the container.
+
+| Table | Columns | Rules |
+| --- | --- | --- |
+| `users` | `id`, `nume`, `email` (unique), `parola_hash`, `created_at` | demo user `1` until stage 11 |
+| `departamente` | `id`, `nume` (unique) | Security Operations Center, Incident Response, Network Security |
+| `amenintari` | `id`, `user_id`, `departament_id`, `titlu` VARCHAR(100), `remediat` BOOLEAN, `severitate` ENUM('Critical','High','Medium','Low'), `sursa` VARCHAR(50), `created_at` | `user_id` → `users` ON DELETE CASCADE; `departament_id` → `departamente` ON DELETE SET NULL (a threat can be unassigned) |
+
+The schema and the starting data (the same five threats as before) are in
+`database/schema.sql`, run by the container on its first start. The ENUM has
+the same values as `SEVERITATI` in `backend/src/validation.js` and
+`frontend/src/constants.js`.
+
+What changed in the API (`backend/`):
+- `src/db.js` creates a connection pool (`mysql2`); `server.js` loads
+  `backend/.env` with `dotenv` and runs `SELECT 1` before listening, so a
+  stopped database gives a clear message instead of a server without data;
+- every query uses `?` placeholders, the values travel separately from the
+  SQL text; in `PATCH` the column names come only from the keys accepted by
+  `valideazaAmenintare`, never from the client;
+- `SELECT_AMENINTARE` (`LEFT JOIN departamente`) is reused for the list, the
+  detail and the answer after `POST` / `PATCH`, so every response has
+  `departament_nume` and `created_at`; `remediat` is turned from 0 / 1 into
+  `true` / `false`;
+- new route `GET /departamente` (key `categories` in `tw.json`);
+- a `departament_id` that does not exist becomes `400 "Departamentul nu
+  există"` (error `ER_NO_REFERENCED_ROW_2`), not a 500;
+- the list comes ordered from the server: active threats first, newest first.
+
+In the frontend, `ThreatForm` is reused for adding and editing (props
+`initial`, `onSubmit`, `submitLabel`, `resetDupaSalvare`, `arataStatus`) and
+has a new select for the department (`form-departament_id`). The card shows
+the department next to the severity badge. The detail page shows the
+department, the detection time and the remediation deadline computed from
+`created_at`, and has **Editează** (`detail-edit`) and **Șterge**
+(`detail-delete`, asks for confirmation, then goes back to the list).
+
+### How to run
+Docker Desktop must be installed and running.
+```
+cp .env.example .env            # root: passwords used to create the database
+docker compose up -d            # wait until "docker compose ps" shows healthy
+cd backend
+cp .env.example .env            # the same DB_* values as the root .env
+npm install                     # adds mysql2 and dotenv
+npm run dev                     # terminal 1, http://localhost:3001
+cd frontend && npm run dev      # terminal 2, http://localhost:5173
+```
+`.env` files are never committed (root `.gitignore`); only `.env.example`
+is on GitHub. The app connects with its own user (`DB_USER`), not root.
+
+| Command | What it does |
+| --- | --- |
+| `docker compose up -d` | starts the database in the background |
+| `docker compose ps` | shows whether it runs and is healthy |
+| `docker compose logs -f db` | follows the database log |
+| `docker compose down` | stops the container, keeps the data |
+| `docker compose down -v` | stops it and deletes the data; `schema.sql` runs again on the next `up -d` (reset to the sample data) |
+
+Check the data directly in the database (the password is `DB_PASSWORD` from `.env`):
+```
+docker compose exec db mariadb -u cybersecurity -p cybersecurity -t -e "SELECT a.id, a.titlu, a.remediat, a.severitate, d.nume AS departament_nume FROM amenintari a LEFT JOIN departamente d ON d.id = a.departament_id"
+```
+
+### Testing the protections with curl (Git Bash)
+```
+curl -s -w ' -> %{http_code}\n' http://localhost:3001/departamente
+curl -s -w ' -> %{http_code}\n' -X POST http://localhost:3001/amenintari \
+  -H "Content-Type: application/json" -d '{"titlu":"Lab","departament_id":99}'
+curl -s -w ' -> %{http_code}\n' -X POST http://localhost:3001/amenintari \
+  -H "Content-Type: application/json" -d "{\"titlu\":\"x'); DROP TABLE amenintari; --\"}"
+curl -s -w ' -> %{http_code}\n' "http://localhost:3001/amenintari/1%20OR%201=1"
+```
+Expected: 200 with the three departments; 400 "Departamentul nu există";
+201 with the title saved as plain text (the table is still there); 400 "Id invalid".
+
+Persistence test: add a threat, stop the API (Ctrl + C), start it again and
+refresh: the threat is still there. Then `docker compose down` and
+`docker compose up -d`: the data stays, because it lives in the `db_data` volume.
+
 ## Status
 - [x] Stage 1: static mockup
 - [x] Stage 2: data logic in JavaScript
@@ -286,4 +371,5 @@ Expected codes: 200, 201, 200, 200, 204, 404, 400.
 - [x] Stage 7: form and validation
 - [x] Stage 8: routing and detail page
 - [x] Stage 9: own backend with Express
-- [ ] Stage 10: MariaDB and full CRUD
+- [x] Stage 10: MariaDB and full CRUD
+- [ ] Stage 11: authentication with JWT

@@ -52,3 +52,22 @@
 .submit {
   margin-top: 6px;
 }
+
+/* Etapa 10: rândul cu bifa „Remediată” (doar la editare), pe o singură linie */
+.form .checkbox {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+
+/* bate regula .form input de mai sus (padding, chenar), gândită pentru text */
+.form .checkbox input {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  margin: 0;
+  accent-color: var(--brand-red);
+  box-shadow: none;
+  cursor: pointer;
+}

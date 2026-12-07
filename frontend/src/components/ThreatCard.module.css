@@ -77,6 +77,18 @@
   text-decoration: underline;
 }
 
+/* Etapa 10: eticheta departamentului, lângă badge-ul de severitate */
+.departament {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 500;
+  padding: 1px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
 .incidentId {
   display: block;
   margin-top: 4px;

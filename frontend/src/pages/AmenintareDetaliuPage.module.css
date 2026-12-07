@@ -101,6 +101,56 @@
   font-family: var(--font-mono);
 }
 
+/* termenul de remediere a trecut, iar amenințarea este încă activă */
+.overdue {
+  color: var(--badge-critical);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+/* Etapa 10: butoanele de sub detalii */
+.actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
+
+.actions :global(.btn) {
+  flex: 1;
+}
+
+/* Șterge are aceeași înălțime ca Editează */
+.delete {
+  padding: 13px 18px;
+  font-size: 0.95rem;
+}
+
+.fields + :global(.error) {
+  margin: 20px 0 0;
+}
+
+/* Renunță, sub formularul de editare: revine la afișare fără să trimită nimic */
+.cancel {
+  margin-top: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.cancel:hover {
+  background: var(--card-hover);
+  border-color: var(--card-hover-border);
+}
+
 @media (max-width: 700px) {
   .fields {
     grid-template-columns: 1fr;

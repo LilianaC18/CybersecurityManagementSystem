@@ -45,3 +45,8 @@ export function updateAmenintare(id, changes) {
 export function deleteAmenintare(id) {
   return request(`/amenintari/${id}`, { method: "DELETE" });
 }
+
+// Etapa 10: lista departamentelor (a doua tabelă), pentru select-ul din formular
+export function fetchDepartamente() {
+  return request("/departamente");
+}

@@ -32,6 +32,10 @@ export default function ThreatCard({ amenintare, onToggle, onDelete }) {
             <span className={`badge badge-${clasaSeveritate}`}>
               {ETICHETE_SEVERITATE[amenintare.severitate]}
             </span>
+            {/* numele vine din tabela departamente, prin JOIN */}
+            {amenintare.departament_nume && (
+              <span className={styles.departament}>{amenintare.departament_nume}</span>
+            )}
           </div>
           <span className={styles.incidentId}>
             {codIncident(amenintare.id)}

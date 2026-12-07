@@ -6,6 +6,7 @@ import {
   createAmenintare,
   deleteAmenintare,
   fetchAmenintari,
+  fetchDepartamente,
   updateAmenintare,
 } from "../api.js";
 import styles from "./AmenintariPage.module.css";
@@ -14,6 +15,7 @@ import styles from "./AmenintariPage.module.css";
 export default function AmenintariPage() {
   // Lista pornește goală, datele vin de la API-ul Express (backend/)
   const [amenintari, setAmenintari] = useState([]);
+  const [departamente, setDepartamente] = useState([]); // pentru select-ul din formular
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -23,11 +25,18 @@ export default function AmenintariPage() {
 
     async function load() {
       try {
-        const data = await fetchAmenintari();
-        if (!ignore) setAmenintari(data);
+        // cele două cereri pleacă în paralel, nu una după alta
+        const [dateAmenintari, dateDepartamente] = await Promise.all([
+          fetchAmenintari(),
+          fetchDepartamente(),
+        ]);
+        if (!ignore) {
+          setAmenintari(dateAmenintari);
+          setDepartamente(dateDepartamente);
+        }
       } catch (err) {
         if (!ignore) {
-          setError(`Nu am putut încărca datele: ${err.message}. Rulează npm run dev în backend/?`);
+          setError(`Nu am putut încărca datele: ${err.message}. Pornește baza de date (docker compose up -d) și API-ul (npm run dev în backend/).`);
         }
       } finally {
         if (!ignore) setLoading(false);
@@ -43,8 +52,8 @@ export default function AmenintariPage() {
   // Întâi serverul, apoi state-ul: pe ecran ajunge doar ce s-a salvat.
   // Fără try: eroarea ajunge înapoi în formular, care o afișează.
   async function handleAdd(amenintare) {
-    const creata = await createAmenintare(amenintare); // serverul întoarce elementul cu id
-    setAmenintari((prev) => [...prev, creata]);
+    const creata = await createAmenintare(amenintare); // serverul întoarce rândul din bază (cu id)
+    setAmenintari((prev) => [creata, ...prev]); // cele mai noi primele, ca la server
     setError(null);
   }
 
@@ -83,7 +92,7 @@ export default function AmenintariPage() {
             <div className="panel-icon">+</div>
             <h2>Raportează amenințare</h2>
           </div>
-          <ThreatForm onAdd={handleAdd} />
+          <ThreatForm departamente={departamente} onSubmit={handleAdd} />
         </section>
 
         <section className="panel">
