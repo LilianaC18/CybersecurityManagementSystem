@@ -469,6 +469,46 @@ docker compose exec db mariadb -u cybersecurity -p cybersecurity -t -e "SELECT i
 | S11-R8 | README Stage 11 section + AI log | [README.md#L378-L450](https://github.com/LilianaC18/CybersecurityManagementSystem/blob/e2da767be67e92a55e2c95f4fa4368b7317a7b48/README.md?plain=1#L378-L450), [ai-log/etapa-11.md](https://github.com/LilianaC18/CybersecurityManagementSystem/blob/e2da767be67e92a55e2c95f4fa4368b7317a7b48/ai-log/etapa-11.md?plain=1) | read |
 | S11-R9 | commit "Stage 11" pushed | [commit Stage 11](https://github.com/LilianaC18/CybersecurityManagementSystem/commit/e2da767be67e92a55e2c95f4fa4368b7317a7b48) | commit history |
 
+## Stage 12: Docker Compose
+The whole app runs with one command: nginx serves the built frontend,
+Node runs the API, MariaDB keeps the data.
+
+```
+cp .env.example .env     # then change the passwords and JWT_SECRET
+docker compose up --build
+```
+
+App: http://localhost:8080 · API: http://localhost:3001 · demo accounts:
+ana@cybersecurity.local / bogdan@cybersecurity.local, password parola123.
+
+| Service | Built from | Port on the computer | What it does |
+| --- | --- | --- | --- |
+| `db` | `mariadb:11.4` | none (internal network only) | data in the `db_data` volume; `database/schema.sql` runs on the first start |
+| `backend` | `backend/Dockerfile` (`node:22-alpine`, `npm ci --omit=dev`, runs as `node`, not root) | 3001 | the Express API; starts only after `db` is healthy and also retries the connection 10 times |
+| `frontend` | `frontend/Dockerfile` (build with Node, then only `dist/` in `nginx:1.27-alpine`) | 8080 | the React build; `try_files` sends every unknown path (e.g. `/amenintari/1`) to `index.html` |
+
+Two addresses that are easy to mix up:
+- inside the compose network the backend reaches the database as `db` (`DB_HOST: db`), not `localhost`;
+- the React code runs in the browser, so `VITE_API_URL` is `http://localhost:3001`, not
+  `http://backend:3001`. Vite writes it into the JS files at build time, so it is a build
+  argument (`ARG`), and `CORS_ORIGIN` is `http://localhost:8080`, the Docker frontend.
+
+Secrets come only from `.env` (not on Git). `${JWT_SECRET:?...}` makes compose refuse to
+start and say which variable is missing. The values in `.env.example` start the app as
+they are, but they are public test values.
+
+| Command | What it does |
+| --- | --- |
+| `docker compose up --build` | builds the images and starts everything |
+| `docker compose ps` | state of the three services |
+| `docker compose logs -f backend` | follow the API log |
+| `docker compose down` | stops everything, keeps the data |
+| `docker compose down -v` | also deletes the database, so `schema.sql` runs again |
+
+For development I still use `npm run dev` (instant reload). The database port is no
+longer published; for the backend started with `npm run dev` (or a SQL client), uncomment
+the `ports` section of `db` in `docker-compose.yml`.
+
 ## Status
 - [x] Stage 1: static mockup
 - [x] Stage 2: data logic in JavaScript
@@ -481,4 +521,5 @@ docker compose exec db mariadb -u cybersecurity -p cybersecurity -t -e "SELECT i
 - [x] Stage 9: own backend with Express
 - [x] Stage 10: MariaDB and full CRUD
 - [x] Stage 11: authentication with JWT
-- [ ] Stage 12: Docker Compose
+- [x] Stage 12: Docker Compose
+- [ ] Stage 13: final presentation
