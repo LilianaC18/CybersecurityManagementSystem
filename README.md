@@ -509,6 +509,19 @@ For development I still use `npm run dev` (instant reload). The database port is
 longer published; for the backend started with `npm run dev` (or a SQL client), uncomment
 the `ports` section of `db` in `docker-compose.yml`.
 
+### Stage 12: Checklist
+
+| ID | Requirement | Where (permalink) | How to check |
+|---|---|---|---|
+| S12-R1 | on a clean clone, compose up --build starts all three services | [docker-compose.yml](https://github.com/LilianaC18/CybersecurityManagementSystem/blob/858381c63e8be17948f6805d90588bcab675a779/docker-compose.yml), [backend/Dockerfile](https://github.com/LilianaC18/CybersecurityManagementSystem/blob/858381c63e8be17948f6805d90588bcab675a779/backend/Dockerfile), [frontend/Dockerfile](https://github.com/LilianaC18/CybersecurityManagementSystem/blob/858381c63e8be17948f6805d90588bcab675a779/frontend/Dockerfile), [server.js#L17-L33 (retries)](https://github.com/LilianaC18/CybersecurityManagementSystem/blob/858381c63e8be17948f6805d90588bcab675a779/backend/src/server.js#L17-L33) | clone, cp .env.example .env, up |
+| S12-R2 | app opens on 8080 and login works | [docker-compose.yml#L41 (CORS_ORIGIN)](https://github.com/LilianaC18/CybersecurityManagementSystem/blob/858381c63e8be17948f6805d90588bcab675a779/docker-compose.yml#L41), [docker-compose.yml#L60 (VITE_API_URL)](https://github.com/LilianaC18/CybersecurityManagementSystem/blob/858381c63e8be17948f6805d90588bcab675a779/docker-compose.yml#L60) | open localhost:8080 |
+| S12-R3 | refresh on a detail page is not a 404 | [frontend/nginx.conf#L8-L10 (try_files)](https://github.com/LilianaC18/CybersecurityManagementSystem/blob/858381c63e8be17948f6805d90588bcab675a779/frontend/nginx.conf#L8-L10) | refresh /amenintari/1 |
+| S12-R4 | data survives compose down + up | [docker-compose.yml#L24 (db_data)](https://github.com/LilianaC18/CybersecurityManagementSystem/blob/858381c63e8be17948f6805d90588bcab675a779/docker-compose.yml#L24) | down, up, check |
+| S12-R5 | .env.example in the repo, .env not | [.env.example](https://github.com/LilianaC18/CybersecurityManagementSystem/blob/858381c63e8be17948f6805d90588bcab675a779/.env.example), [.gitignore#L3](https://github.com/LilianaC18/CybersecurityManagementSystem/blob/858381c63e8be17948f6805d90588bcab675a779/.gitignore#L3) | repo file list |
+| S12-R6 | package-lock.json committed for both projects | [backend/package-lock.json](https://github.com/LilianaC18/CybersecurityManagementSystem/blob/858381c63e8be17948f6805d90588bcab675a779/backend/package-lock.json), [frontend/package-lock.json](https://github.com/LilianaC18/CybersecurityManagementSystem/blob/858381c63e8be17948f6805d90588bcab675a779/frontend/package-lock.json) | repo file list |
+| S12-R7 | README Stage 12 section + AI log | [README.md#L472-L510](https://github.com/LilianaC18/CybersecurityManagementSystem/blob/858381c63e8be17948f6805d90588bcab675a779/README.md?plain=1#L472-L510), [ai-log/etapa-12.md](https://github.com/LilianaC18/CybersecurityManagementSystem/blob/858381c63e8be17948f6805d90588bcab675a779/ai-log/etapa-12.md?plain=1) | read |
+| S12-R8 | commit "Stage 12" pushed | [commit Stage 12](https://github.com/LilianaC18/CybersecurityManagementSystem/commit/858381c63e8be17948f6805d90588bcab675a779) | commit history |
+
 ## Status
 - [x] Stage 1: static mockup
 - [x] Stage 2: data logic in JavaScript
